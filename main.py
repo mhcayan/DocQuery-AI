@@ -26,18 +26,29 @@ llm = ChatOllama(model="llama3.2:1b")
 
 #3. create prompt template
 template = """
-answer the question based on the following context:
+You are a strict research assistant. Use the provided context to answer the question.
+CRITICAL: You MUST start your answer by listing the Source and Page number you are using.
+
+Context:
 {context}
 
-question: {question}
-"""
+Question: {question}
+
+Answer (Include Source and Page):"""
 
 prompt = ChatPromptTemplate.from_template(template=template)
 
 #4. define the RAG chain
 
 def format_retriver_response(docs):
-    return "\n\n".join([doc.page_content for doc in docs])
+    
+    context_data = []
+    for doc in docs:
+        source = doc.metadata.get("source_file", "Unknow Book")
+        page = doc.metadata.get("page", "Unknown")
+        context_data.append(f"**[SOURCE: {source} | PAGE: {page}]**\n{doc.page_content}\n---")
+
+    return "\n\n".join(context_data)
 
 rag_chain = (
     {

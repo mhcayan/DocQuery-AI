@@ -26,5 +26,30 @@ def process_pdf(file_path: str):
     
     return vector_db
 
+DATA_PATH = "data/"
+DB_FAISS_PATH = "faiss_index/"
+
+import os
+def create_vector_db():
+    all_documents = []
+    #iterate over the all the pdfs in data folder add them to all_documents
+    for file in os.listdir(DATA_PATH):
+        print(f"Processing: {file}")
+        loader = PyPDFLoader(os.path.join(DATA_PATH, file))
+        docs = loader.load()
+        for doc in docs:
+            doc.metadata["source_file"] = file
+        all_documents.extend(docs)
+
+    #split text
+    text_splitter = RecursiveCharacterTextSplitter(chunk_size = 1000, chunk_overlap = 100)
+    splits = text_splitter.split_documents(all_documents)
+
+    #create embeddings and store
+    embeddings = HuggingFaceEmbeddings(model_name = "all-MiniLM-L6-v2")
+    db = FAISS.from_documents(splits, embeddings)
+    db.save_local(DB_FAISS_PATH)
+    
+
 if __name__ == "__main__":
-    process_pdf("designing-data-intensive-applications.pdf")
+    create_vector_db()
